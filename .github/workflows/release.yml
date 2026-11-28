@@ -98,10 +98,10 @@ jobs:
           python3 tools/recomp/synth_image.py synth.bin
           mkdir -p gen && ./nbarecomp --image synth.bin gen
           tools/recomp/build_module.sh gen test sdk test.so g++-12
-          nm -D test.so | grep mkrc_get_module
+          nm -D test.so | grep nbarc_get_module
           curl -sSL https://ziglang.org/download/0.13.0/zig-linux-x86_64-0.13.0.tar.xz | tar xJ
           tools/recomp/build_module.sh gen test sdk test-zig.so "$PWD/zig-linux-x86_64-0.13.0/zig c++"
-          nm -D test-zig.so | grep mkrc_get_module
+          nm -D test-zig.so | grep nbarc_get_module
       - name: emu2 (runs Midway's LOAD2.EXE for tools/build_data.sh; static, GPL-2, source in the package)
         run: |
           git clone -q https://github.com/dmsc/emu2 emu2
