@@ -82,13 +82,14 @@ static const prog_version mht_versions[] = {
 };
 
 // ---------------------------------------------------------------------------
-game_catalog::game_catalog(const std::string &base_dir) : m_base(base_dir) {}
+game_catalog::game_catalog(const std::string &base_dir, const std::string &extra_rom_dir) : m_base(base_dir), m_extra(extra_rom_dir) {}
 
 rom_pool &game_catalog::pool()
 {
 	if (!m_pool_scanned)
 	{
 		m_pool.add_tree(path_join(m_base, "roms"));
+		if (!m_extra.empty()) m_pool.add_tree(m_extra);
 		m_pool_scanned = true;
 	}
 	return m_pool;
@@ -322,4 +323,46 @@ std::unique_ptr<arcade_machine> game_catalog::create(const game_info &g, std::st
 	}
 	err = tr("juego desconocido", "unknown game");
 	return nullptr;
+}
+
+// the main CPU program as create() loads it (the static recompiler reads it from here)
+bool game_catalog::program_image(const game_info &g, std::vector<u8> &out, std::string &err)
+{
+	std::string id = g.id, why;
+	rom_pool &p = pool();
+	if (!from_roms(g, why))
+	{
+		if (!uses_data_dir(g)) { err = why; return false; }
+		if (!read_whole_file(path_join(data_dir(g), "program.bin"), out)) { err = "data/" + id + "/program.bin"; return false; }
+		out.resize(0x100000, 0xff);
+		return true;
+	}
+	std::vector<u8> lo, hi;
+	if (id == "nbajam" || id == "nbajamte" || id == "nbajamse")
+	{
+		const rom_desc *prog = id == "nbajam" ? nbajam_prog : id == "nbajamte" ? te_prog : se_prog;
+		if (!load_desc(p, prog[0], lo, err) || !load_desc(p, prog[1], hi, err)) return false;
+	}
+	else
+	{
+		const prog_version *v = id == "nbahangt" ? find_version(p, ht_versions) : find_version(p, mht_versions);
+		if (!v || !load_desc(p, v->u54, lo, err) || !load_desc(p, v->u63, hi, err)) return false;
+	}
+	interleave(lo, hi, out);
+	return true;
+}
+
+std::string game_catalog::version_label(const game_info &g)
+{
+	std::string id = g.id, why;
+	if (id == "nbajam") return "3.01";
+	if (id == "nbajamte") return "4.0";
+	if (id == "nbajamse") return "5.02";
+	rom_pool &p = pool();
+	if (from_roms(g, why))
+	{
+		const prog_version *v = id == "nbahangt" ? find_version(p, ht_versions) : find_version(p, mht_versions);
+		return v ? v->label : "";
+	}
+	return uses_data_dir(g) ? (id == "nbahangt" ? "L1.3" : "1.3") : "";
 }

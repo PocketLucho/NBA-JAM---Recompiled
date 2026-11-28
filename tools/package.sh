@@ -1,25 +1,44 @@
 #!/usr/bin/env bash
-# package.sh - make the release packages in releases/
-#   tools/package.sh <NBAJamRecomp.exe> <linux NBAJamRecomp> <static emu2> <emu2-src.tar.gz>
+# package.sh - makes a release package (used by the GitHub Actions workflow)
+#
+#   tools/package.sh <windows|linux> <program> <recompiler> <emu2 source tree, built> <output .zip|.tar.gz>
+#
+# The package holds the program, the docs, the static recompiler with its SDK and scripts,
+# and the tools that build data/ from the source repositories (with a static emu2 and its
+# complete source, GPL-2). Never any game data.
 set -e
 ROOT=$(dirname "$(dirname "$(realpath "$0")")")
-EXE=$(realpath "$1"); LIN=$(realpath "$2"); EMU2=$(realpath "$3"); EMU2SRC=$(realpath "$4")
+OS=$1; APP=$(realpath "$2"); RC=$(realpath "$3"); EMU2=$(realpath "$4"); OUT=$(realpath -m "$5")
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-mkdir -p "$ROOT/releases"
-for os in windows linux; do
-  P=$T/$os/NBAJamRecomp
-  mkdir -p "$P/roms" "$P/saves" "$P/tools/gspasm" "$P/tools/emu2"
-  cp "$ROOT"/dist/NBAJamRecomp/{LEEME.txt,README.txt} "$P/"
-  cp "$ROOT/dist/NBAJamRecomp/roms/LEEME_README.txt" "$P/roms/"
-  cp "$ROOT"/tools/{build_data.sh,build_roms.sh,lod_palbpp.py,fix_narrow.py,fix_pwrd.py,imgfile.py,irw2gfx.py,irw2gfx_wolf.py,emu2-ems.patch} "$P/tools/"
-  cp "$ROOT/tools/gspasm/gspasm.py" "$P/tools/gspasm/"
-  cp "$ROOT"/tools/emu2/{README.txt,LICENSE} "$EMU2SRC" "$P/tools/emu2/"
-  cp "$EMU2" "$P/tools/emu2/emu2"
-  chmod 755 "$P"/tools/*.sh "$P/tools/emu2/emu2"
-done
-cp "$EXE" "$T/windows/NBAJamRecomp/"
-cp "$LIN" "$T/linux/NBAJamRecomp/"; chmod 755 "$T/linux/NBAJamRecomp/NBAJamRecomp"
-rm -f "$ROOT/releases/NBAJamRecomp-windows-x64.zip" "$ROOT/releases/NBAJamRecomp-linux-x64.tar.gz"
-( cd "$T/windows" && zip -q -r "$ROOT/releases/NBAJamRecomp-windows-x64.zip" NBAJamRecomp )
-( cd "$T/linux" && tar czf "$ROOT/releases/NBAJamRecomp-linux-x64.tar.gz" NBAJamRecomp )
-ls -la "$ROOT/releases"
+P=$T/NBAJamRecomp
+D=$ROOT/dist/NBAJamRecomp
+mkdir -p "$P/roms" "$P/saves" "$P/recomp" "$P/tools/recomp/sdk" "$P/tools/gspasm" "$P/tools/emu2"
+cp "$D/LEEME.txt" "$D/README.txt" "$P/"
+cp "$D/roms/LEEME_README.txt" "$P/roms/"
+cp "$D/recomp/LEEME_README.txt" "$P/recomp/"
+# static recompilation (from the user's ROMs)
+cp "$ROOT/src/recomp/rc_abi.h" "$ROOT/src/recomp/rc_module.h" "$ROOT/src/mame/cpu/tms34010/34010macros.h" "$P/tools/recomp/sdk/"
+if [ "$OS" = windows ]; then
+  cp "$APP" "$P/NBAJamRecomp.exe"
+  cp "$RC" "$P/tools/recomp/nbarecomp.exe"
+  cp "$D/build_recomp.ps1" "$D/RECOMPILAR_RECOMPILE.bat" "$P/"
+else
+  cp "$APP" "$P/NBAJamRecomp"
+  cp "$RC" "$P/tools/recomp/nbarecomp"
+  cp "$D/build_recomp.sh" "$D/Recompilar - Recompile.desktop" "$P/"
+  chmod 755 "$P/NBAJamRecomp" "$P/tools/recomp/nbarecomp" "$P/build_recomp.sh"
+fi
+# building data/ from the source code (Linux / SteamOS / WSL)
+cp "$ROOT"/tools/{build_data.sh,build_roms.sh,lod_palbpp.py,fix_narrow.py,fix_pwrd.py,imgfile.py,irw2gfx.py,irw2gfx_wolf.py,emu2-ems.patch} "$P/tools/"
+cp "$ROOT/tools/gspasm/gspasm.py" "$P/tools/gspasm/"
+cp "$ROOT/tools/emu2/README.txt" "$ROOT/tools/emu2/LICENSE" "$P/tools/emu2/"
+cp "$EMU2/emu2" "$P/tools/emu2/emu2"
+E2=$(basename "$EMU2")
+tar -C "$(dirname "$EMU2")" --exclude=.git --exclude="$E2/obj" --exclude="$E2/emu2" -czf "$P/tools/emu2/emu2-src.tar.gz" "$E2"
+chmod 755 "$P"/tools/*.sh "$P/tools/emu2/emu2"
+rm -f "$OUT"
+case "$OUT" in
+  *.zip) ( cd "$T" && zip -q -r "$OUT" NBAJamRecomp ) ;;
+  *) tar -C "$T" -czf "$OUT" NBAJamRecomp ;;
+esac
+echo "$OUT"

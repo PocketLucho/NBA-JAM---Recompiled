@@ -1,42 +1,150 @@
-# Publishes a GitHub Release with the packages in releases/ every time they change on main
-# (or by hand: Actions -> Release -> Run workflow). The tag is the date: vYYYY.MM.DD.
-name: Release
-
-on:
-  push:
-    branches: [main]
-    paths: ['releases/**']
-  workflow_dispatch:
+name: build
 
 permissions:
   contents: write
 
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
 jobs:
-  release:
-    runs-on: ubuntu-latest
+  # Windows build cross-compiled on Linux (MinGW-w64): no need to wait for a Windows runner
+  windows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SDL_VER: 2.30.9
     steps:
       - uses: actions/checkout@v4
-      - name: Version
-        id: v
-        run: echo "tag=v$(date -u +%Y.%m.%d)" >> "$GITHUB_OUTPUT"
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-mingw-w64-x86-64-posix gcc-mingw-w64-x86-64-posix zip
+          curl -sSL -o sdl.tar.gz https://github.com/libsdl-org/SDL/releases/download/release-$SDL_VER/SDL2-devel-$SDL_VER-mingw.tar.gz
+          tar xzf sdl.tar.gz
+      - name: Build
+        run: |
+          make -j4 BUILD=build/win CXX=x86_64-w64-mingw32-g++-posix CC=x86_64-w64-mingw32-gcc-posix AR=x86_64-w64-mingw32-ar build/win/libcore.a
+          make win WINCC=x86_64-w64-mingw32-gcc-posix WINCXX=x86_64-w64-mingw32-g++-posix SDL2W=$PWD/SDL2-$SDL_VER/x86_64-w64-mingw32
+          file dist/NBAJamRecomp/NBAJamRecomp.exe
+      - name: Recompiler for the package (nbarecomp.exe) and module check with Zig (no ROMs)
+        run: |
+          make -j4 BUILD=build/win CXX=x86_64-w64-mingw32-g++-posix CC=x86_64-w64-mingw32-gcc-posix AR=x86_64-w64-mingw32-ar build/win/miniz.o
+          x86_64-w64-mingw32-g++-posix -std=c++20 -O2 -Isrc/emu -Isrc/mame -Isrc/board -Isrc/app -Isrc/third_party/miniz -Isrc \
+            tools/recomp/nbarecomp.cpp src/app/games.cpp src/app/romload.cpp build/win/miniz.o build/win/libcore.a \
+            -static -static-libgcc -static-libstdc++ -o nbarecomp.exe
+          file nbarecomp.exe
+          sudo apt-get install -y build-essential
+          make -j4 build/linux/libcore.a build/linux/miniz.o build/linux/nbarecomp
+          curl -sSL https://ziglang.org/download/0.13.0/zig-linux-x86_64-0.13.0.tar.xz | tar xJ
+          mkdir -p sdk && cp src/recomp/rc_abi.h src/recomp/rc_module.h src/mame/cpu/tms34010/34010macros.h sdk/
+          python3 tools/recomp/synth_image.py synth.bin
+          mkdir -p gen && build/linux/nbarecomp --image synth.bin gen
+          tools/recomp/build_module.sh gen test sdk test.dll "$PWD/zig-linux-x86_64-0.13.0/zig c++"
+          file test.dll
+      - name: emu2 (runs Midway's LOAD2.EXE for tools/build_data.sh; static, GPL-2, source in the package)
+        run: |
+          git clone -q https://github.com/dmsc/emu2 emu2
+          git -C emu2 checkout -q 9d8698d06e67359bc8b230c2d19d5b1503e60819
+          git -C emu2 apply ../tools/emu2-ems.patch
+          make -C emu2 -j4 LDFLAGS=-static
+          file emu2/emu2
+      - name: Package
+        run: tools/package.sh windows dist/NBAJamRecomp/NBAJamRecomp.exe nbarecomp.exe emu2 NBAJamRecomp-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NBAJamRecomp-windows-x64
+          path: NBAJamRecomp-windows-x64.zip
+  # Linux / SteamOS: SDL2 built statically from source; its audio (PipeWire, PulseAudio, ALSA)
+  # and video (X11, Wayland) back-ends are loaded at run time, so nothing has to be installed.
+  # Built on Ubuntu 22.04 so it runs on glibc 2.35+ (SteamOS, Ubuntu 22.04+, Fedora...).
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    env:
+      SDL_VER: 2.30.9
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-12 cmake ninja-build libpulse-dev libasound2-dev libpipewire-0.3-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxfixes-dev libxkbcommon-dev \
+            libwayland-dev wayland-protocols libdecor-0-dev libegl1-mesa-dev libgl1-mesa-dev libgles2-mesa-dev \
+            libdbus-1-dev libudev-dev libibus-1.0-dev
+      - name: SDL2 (static)
+        run: |
+          curl -sSL -o sdl.tar.gz https://github.com/libsdl-org/SDL/releases/download/release-$SDL_VER/SDL2-$SDL_VER.tar.gz
+          tar xzf sdl.tar.gz
+          cmake -S SDL2-$SDL_VER -B sdlbuild -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$PWD/sdl \
+            -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_STATIC_PIC=ON -DSDL_TEST=OFF
+          cmake --build sdlbuild
+          cmake --install sdlbuild
+          grep -E "SDL_AUDIO_DRIVER_(PULSEAUDIO|PIPEWIRE|ALSA)|SDL_VIDEO_DRIVER_(X11|WAYLAND)\b" sdl/include/SDL2/SDL_config.h
+      - name: Build
+        run: |
+          make -j4 CXX=g++-12 CC=gcc-12 build/linux/libcore.a build/linux/miniz.o build/linux/cattest
+          make linux-app CXX=g++-12 SDL2L=$PWD/sdl
+          objdump -T build/linux/NBAJamRecomp | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
+      - name: Recompiler for the package (nbarecomp) and module checks with g++ and Zig (no ROMs)
+        run: |
+          make -j4 CXX=g++-12 CC=gcc-12 build/linux/nbarecomp
+          g++-12 -std=c++20 -O2 -Isrc/emu -Isrc/mame -Isrc/board -Isrc/app -Isrc/third_party/miniz -Isrc \
+            tools/recomp/nbarecomp.cpp src/app/games.cpp src/app/romload.cpp build/linux/miniz.o build/linux/libcore.a \
+            -static-libgcc -static-libstdc++ -s -o nbarecomp
+          mkdir -p sdk && cp src/recomp/rc_abi.h src/recomp/rc_module.h src/mame/cpu/tms34010/34010macros.h sdk/
+          python3 tools/recomp/synth_image.py synth.bin
+          mkdir -p gen && ./nbarecomp --image synth.bin gen
+          tools/recomp/build_module.sh gen test sdk test.so g++-12
+          nm -D test.so | grep mkrc_get_module
+          curl -sSL https://ziglang.org/download/0.13.0/zig-linux-x86_64-0.13.0.tar.xz | tar xJ
+          tools/recomp/build_module.sh gen test sdk test-zig.so "$PWD/zig-linux-x86_64-0.13.0/zig c++"
+          nm -D test-zig.so | grep mkrc_get_module
+      - name: emu2 (runs Midway's LOAD2.EXE for tools/build_data.sh; static, GPL-2, source in the package)
+        run: |
+          git clone -q https://github.com/dmsc/emu2 emu2
+          git -C emu2 checkout -q 9d8698d06e67359bc8b230c2d19d5b1503e60819
+          git -C emu2 apply ../tools/emu2-ems.patch
+          make -C emu2 -j4 LDFLAGS=-static
+          file emu2/emu2
+      - name: Package
+        run: tools/package.sh linux build/linux/NBAJamRecomp nbarecomp emu2 NBAJamRecomp-linux-x64.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NBAJamRecomp-linux-x64
+          path: NBAJamRecomp-linux-x64.tar.gz
+
+  # every push to main publishes (or refreshes) the release of the day: vYYYY.MM.DD
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: pkg
+          merge-multiple: true
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.v.outputs.tag }}
+          GH_REPO: ${{ github.repository }}
         run: |
+          TAG=v$(date -u +%Y.%m.%d)
           cat > notes.md <<'EOF'
           **NBA JAM Recomp** for Windows x64 and Linux x64 (SteamOS included).
 
-          No game data is included: copy your own MAME romsets and/or the ZIPs of the public
-          source repositories into `roms/`. See `README.txt` / `LEEME.txt` inside the package.
+          No game data is included: copy your own MAME romsets (`nbajam.zip`, `nbajamte.zip`, `nbahangt.zip`, `nbamht.zip`)
+          and/or the ZIPs of the public source repositories into `roms/`. See `LEEME.txt` / `README.txt` inside the package.
 
           - `NBAJamRecomp-windows-x64.zip` - Windows 10/11 64-bit
-          - `NBAJamRecomp-linux-x64.tar.gz` - x86-64 Linux, glibc 2.38+ (SteamOS, Ubuntu 24.04+...)
+          - `NBAJamRecomp-linux-x64.tar.gz` - x86-64 Linux, glibc 2.35+ (SteamOS / Steam Deck, Ubuntu 22.04+...)
 
           Created by Pocket_lucho with Claude (Anthropic). Support: https://buymeacoffee.com/pocket_lucho
           EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" releases/* --clobber
+            gh release upload "$TAG" pkg/* --clobber
           else
-            gh release create "$TAG" releases/* --target "$GITHUB_SHA" --title "NBA JAM Recomp ${TAG#v}" --notes-file notes.md --latest
+            gh release create "$TAG" pkg/* --target "$GITHUB_SHA" --title "NBA JAM Recomp ${TAG#v}" --notes-file notes.md --latest
           fi

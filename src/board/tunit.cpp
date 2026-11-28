@@ -1,5 +1,6 @@
 // tunit.cpp - Midway T-unit board (see header)
 #include "tunit.h"
+#include "../recomp/rc_abi.h"
 
 static const u32 nbajam_prot_values[128] =
 {
@@ -337,4 +338,30 @@ void tunit_machine::write16(offs_t a, u16 data, u16 mask)
 	}
 	if (IN_RANGE(a, 0x01d81060, 0x01d8107f)) return; // watchdog
 	if (IN_RANGE(a, 0xc0000000, 0xc00001ff)) { m_maincpu.io_register_w(WOFF(a, 0xc0000000), data, mask); return; }
+}
+
+std::string tunit_machine::attach_recomp(const rc_module *m)
+{
+	if (!m) { m_maincpu.set_recompiled(nullptr); return {}; }
+	if (m->abi != RC_ABI_VERSION) return "ABI";
+	if (m->rom_hash != rc_fnv64(m_roms.program.data(), m_roms.program.size())) return "ROM";
+	m_maincpu.set_recompiled(m);
+	return {};
+}
+
+bool tunit_machine::cheat_read(u32 a, u16 &v)
+{
+	if (IN_RANGE(a, 0x01000000, 0x013fffff)) { v = m_ram[WOFF(a, 0x01000000)]; return true; }
+	if (IN_RANGE(a, 0x01400000, 0x0141ffff)) { v = m_nvram[WOFF(a, 0x01400000) & 0x1fff]; return true; }
+	return false;
+}
+
+bool tunit_machine::cheat_write(u32 a, u16 data, u16 mask)
+{
+	u16 *r = nullptr;
+	if (IN_RANGE(a, 0x01000000, 0x013fffff)) r = &m_ram[WOFF(a, 0x01000000)];
+	else if (IN_RANGE(a, 0x01400000, 0x0141ffff)) r = &m_nvram[WOFF(a, 0x01400000) & 0x1fff];
+	if (!r) return false;
+	*r = u16((*r & ~mask) | (data & mask));
+	return true;
 }

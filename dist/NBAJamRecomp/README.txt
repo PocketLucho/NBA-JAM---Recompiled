@@ -6,10 +6,11 @@ If you want to support me, go to https://buymeacoffee.com/pocket_lucho
 
 Windows: run NBAJamRecomp.exe (64-bit Windows 10/11, no installation).
 Linux / SteamOS: run NBAJamRecomp (see "LINUX AND STEAMOS" below).
-A menu lets you pick the game (arrows + Enter, or a gamepad). Esc goes back to the menu. The
-language (castellano / English) is chosen in the menu and "Quit" closes the
-program (Esc or B in the menu go to "Quit"; one more press closes it). The
-menu adapts to widescreen displays.
+The launcher comes up first: the five games, online game, settings, about and
+quit (arrows + Enter, or a gamepad). In the launcher, Esc / B goes to "Quit"
+and one more press closes the program. The language (castellano / English) is
+chosen in Settings > System. The menus adapt to widescreen displays (16:9,
+16:10, 21:9).
 
 (Castellano: ver LEEME.txt)
 
@@ -48,6 +49,22 @@ byte-identical to the original ROMs, so it does not matter where the data
 comes from. To build them yourself, see "BUILDING FROM SOURCE".
 
 
+STATIC RECOMPILATION (optional, recommended)
+--------------------------------------------
+  Turns each game's TMS34010 program into native C++ code from YOUR ROMs.
+  Nothing to install:
+    Windows:          double-click RECOMPILAR_RECOMPILE.bat
+    Linux / SteamOS:  double-click "Recompilar - Recompile" or ./build_recomp.sh
+  The first time, if there is no compiler (Windows, SteamOS), it downloads Zig
+  into tools\zig (~45-75 MB). It builds recomp\<game>.dll / .so; the launcher
+  tags those games REC. The result is identical to the interpreter,
+  instruction for instruction. Play for a while and run it again: the code that
+  was missed (recomp\*.miss) is added. Do not share those files: they come
+  from your ROMs.
+  Steam: the launch option  --game nbajamte  (or nbajam, nbajamse, nbahangt,
+  nbamht) opens that game directly.
+
+
 BUILDING FROM SOURCE (optional)
 -------------------------------
   tools/build_data.sh creates the data/ folder by compiling the games from the
@@ -70,8 +87,8 @@ BUILDING FROM SOURCE (optional)
 LINUX AND STEAMOS (Steam Deck, Legion Go S...)
 ----------------------------------------------
   Nothing to install: the program carries what it needs and uses the system
-  sound server (PipeWire/PulseAudio). Needs x86-64 Linux with glibc 2.38 or
-  newer (current SteamOS, Ubuntu 24.04+, Fedora 39+...).
+  sound server (PipeWire/PulseAudio/ALSA). Needs x86-64 Linux with glibc 2.35
+  or newer (SteamOS, Ubuntu 22.04+, Fedora 36+...).
 
   1. In desktop mode unpack the .tar.gz into a folder of yours, e.g.
      /home/deck/Games/NBAJamRecomp (Dolphin: right click -> Extract ->
@@ -81,46 +98,54 @@ LINUX AND STEAMOS (Steam Deck, Legion Go S...)
      Properties -> Permissions -> tick "Is executable".
   4. To play in game mode: in Steam (desktop mode) "Games -> Add a Non-Steam
      Game", press "Browse", pick NBAJamRecomp and confirm.
-     On the pad: Back + Start returns to the game menu (Steam takes the
-     Steam/Guide button).
+     On the pad: Back + Start opens the menu (Steam takes the Steam/Guide
+     button; the shortcut can be changed in Settings > Controls).
   If something fails, look at nbajam_recomp.log next to the program.
 
 
-CONTROLS (keyboard)
--------------------
+CONTROLS AND MENU
+-----------------
               Up Down Left Right     Shoot Pass  Turbo  Start  Coin
   Player 1    arrows                  Z     X     C      1      5
   Player 2    W   S   A   D           F     G     V      2      6
   Player 3    numpad 8/2/4/6          0     .   Enter    3      7
   Player 4    I   K   J   L           H     ;     U      4      8
+  Pad         d-pad / stick           A     B   X or RT Start   Back
+  (each connected pad is a player: the first is P1, the second P2...)
 
-  Gamepads: each pad controls one player (A shoot, B pass, X/trigger turbo,
-  Start, Back = coin, Back + Start = back to the menu).
+  While playing, Esc, F1, P or Back + Start open the MENU, with tabs:
+    GAME      resume, reset, TEST switch, screenshot, back to the launcher,
+              quit
+    CHEATS    infinite turbo for each player
+    VIDEO     filter (sharp, smooth, scanlines, CRT, curved CRT), scanline
+              strength, picture shape (4:3, 16:9, 16:10, fill), integer
+              scaling, fullscreen, volume
+    CONTROLS  remap every key (per player) and every pad button (shared by
+              all pads, triggers included); pad shortcuts for the menu
+              (Back+Start, Guide or L3+R3) and to change the filter while
+              playing (R3, L3, Back+RB or Back+LB). On the Steam Deck you can
+              map L4/R4 to L3/R3 in Steam Input.
+    MACHINE   DIP switches: free play, 4-player cabinet, video clips in the
+              attract mode, country
+    SYSTEM    language, extra ROM folder, search the ROMs again, recompiled
+              games, about
 
-  F1   on-screen help                F2  TEST switch (service menu)
-  F3   reset
-  F4   video: Sharp -> Smooth -> Scanlines -> CRT -> Curved CRT
-  F5   integer scaling (pixel perfect) on/off
-  F6   scanline strength
-  F7   aspect: 4:3 original -> 16:9 widescreen -> 16:10 -> fill the window
-  F11  fullscreen (or Alt+Enter)
-  F12  screenshot (PNG in the screenshots\ folder; Print Screen works too)
-  P    pause                         - / +  volume
-  9    service button (credit)
-  Esc  back to the game menu
+  F2  TEST    F3  reset    F4  filter    F5  integer scaling    F7  aspect
+  F11 fullscreen (or Alt+Enter)    F12 screenshot (PNG in screenshots\)
+  -/+ volume    9  service credit
 
-Settings (language, scale, keys, volume, DIPs) are kept in nbajam_recomp.ini
-next to the .exe. Each game's high scores and settings (NVRAM/CMOS) are kept
-in saves\.
+Everything is kept next to the program (nbajam_recomp.ini, saves\,
+screenshots\): it can live on a USB stick. Each game's high scores and
+settings (NVRAM/CMOS) are kept in saves\.
 
 
 VIDEO (shaders)
 ---------------
-  The picture is drawn with OpenGL shaders. With integer scaling (F5) every
+  The picture is drawn with OpenGL shaders (menu > Video). With integer scaling (F5) every
   game line covers the same number of screen rows, so scanlines are perfect.
     Sharp        clean pixels at any size
     Smooth       bilinear filtering
-    Scanlines    dark gaps between lines; F6 changes the strength
+    Scanlines    dark gaps between lines (strength in the menu)
     CRT          gaussian beam per line, RGB aperture mask and gamma
     Curved CRT   the same with tube curvature and vignette
   F7 stretches the picture to widescreen (somewhat distorted) or to the whole
@@ -130,7 +155,8 @@ VIDEO (shaders)
 
 ONLINE PLAY
 -----------
-  Select the game in the menu and press N (or Y on the pad).
+  Highlight the game in the launcher and choose "Online game" (or press N / Y
+  on the pad).
   * The host chooses "Host a game": they are player 1 and wait in the lobby.
     Press Enter to start.
   * The others choose "Join", type the host's IP (Ctrl+V pastes) and press
@@ -154,7 +180,9 @@ FOLDERS
   roms\         your ROMs / ZIPs (see above)
   saves\        each game's NVRAM
   screenshots\  screenshots (F12)
-  data\         (optional) games you built with tools/build_roms.sh
+  recomp\       (optional) recompiled games (RECOMPILAR_RECOMPILE.bat /
+                build_recomp.sh) and the addresses that were missed (*.miss)
+  data\         (optional) games you built with tools/build_data.sh
 
 
 HOW IT IS MADE
@@ -164,6 +192,11 @@ HOW IT IS MADE
   * Build: a TI GSPA/GSPLNK compatible assembler/linker written for this
     project (tools/gspasm) and Midway's original LOAD2.EXE run under emu2.
     See README.md in the source code.
+  * Static recompilation: tools/recomp/nbarecomp translates the TMS34010
+    program to C++ (a label per instruction, native branches) and the app
+    loads the module; whatever it does not cover runs in the interpreter.
+  * Menus: Bowlby One, Russo One and Oswald fonts (SIL Open Font License)
+    drawn with stb_truetype.
 
 NBA JAM, NBA Hangtime and Midway are trademarks of their owners. Non-profit
 fan project, not affiliated with them.

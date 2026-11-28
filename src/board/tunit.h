@@ -54,6 +54,13 @@ public:
 		return fnv1a(m_roms.snd_u13.data(), m_roms.snd_u13.size(), h);
 	}
 
+	cpu_device *maincpu() override { return &m_maincpu; }
+	std::string attach_recomp(const rc_module *m) override;
+	bool recompiled() const override { return m_maincpu.recompiled() != nullptr; }
+	u64 interpreted_instructions() const override { return m_maincpu.rc_interpreted; }
+	bool cheat_read(u32 a, u16 &v) override;
+	bool cheat_write(u32 a, u16 data, u16 mask) override;
+
 private:
 	// mem_bus for the TMS34010 (bit addresses)
 	u64 read(offs_t addr, u64 mem_mask) override;

@@ -40,6 +40,11 @@ public:
 		return fnv1a(m_roms.dcs.data(), m_roms.dcs.size() * 2, h);
 	}
 	cpu_device *maincpu() override { return &m_maincpu; }
+	std::string attach_recomp(const rc_module *m) override;
+	bool recompiled() const override { return m_maincpu.recompiled() != nullptr; }
+	u64 interpreted_instructions() const override { return m_maincpu.rc_interpreted; }
+	bool cheat_read(u32 a, u16 &v) override;
+	bool cheat_write(u32 a, u16 data, u16 mask) override;
 	cpu_device *soundcpu() override { return &m_dcs.cpu(); }
 
 private:

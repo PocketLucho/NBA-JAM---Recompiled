@@ -3,7 +3,8 @@
 *Castellano: [README.es.md](README.es.md)*
 
 Midway's NBA JAM arcade saga, **rebuilt from its original source code** and played in one
-Windows application with a game picker, CRT shaders, widescreen modes and online play.
+Windows / Linux (SteamOS) application with a launcher and pause menu, CRT shaders, widescreen
+modes, online play, cheats and **static recompilation** of each game's TMS34010 program.
 
 Created by **Pocket_lucho** with **Claude** (Anthropic).
 If you want to support me, go to https://buymeacoffee.com/pocket_lucho
@@ -15,6 +16,12 @@ If you want to support me, go to https://buymeacoffee.com/pocket_lucho
 | NBA JAM T.E. Special Edition, rev 5.02 (Asure, 2025) | T-Unit | **built from source: program byte-identical** |
 | NBA Hangtime, L1.3 / L1.1 | Wolf Unit | runs from the ROMs |
 | NBA Maximum Hangtime, 1.3 | Wolf Unit | **built from source: program byte-identical** (1.03 from MAME also runs) |
+
+## Download
+
+Windows x64 and Linux x64 (SteamOS included) packages: **[Releases](https://github.com/PocketLucho/NBA-JAM---Recompiled/releases/latest)**.
+GitHub Actions builds them from this repository on every push to `main`. Unpack, copy your ROMs
+into `roms/` (see below) and run `NBAJamRecomp`.
 
 ## No game data is included
 
@@ -34,12 +41,48 @@ for the per-game list. Games built from source with `tools/build_roms.sh` (below
 
 ## Features
 
-* Game picker ordered by release date, Spanish / English interface
+* **Launcher** (games by release date, online game, settings, about, quit, status card) and a
+  **pause menu** while playing (Esc, F1 or a pad shortcut) with tabs: game, cheats, video,
+  controls, machine (DIP switches), system. Drawn at the window's resolution (4:3 to 21:9) with
+  TrueType fonts; Spanish / English
+* Every key (per player, 4 players) and every pad button can be remapped; pad shortcuts for the
+  menu (Back+Start, Guide or L3+R3) and to change the filter while playing
+* Cheats: infinite turbo for each player, for every revision (addresses from the source code's
+  link maps, checked in the emulator)
 * OpenGL 2.1 / GLES 2 shaders: sharp, smooth, scanlines, CRT, curved CRT; integer
   (pixel perfect) scaling; 4:3, 16:9, 16:10 or fill
 * Online play for up to 4 players: lockstep over UDP, with ROM fingerprint and
   desync detection
-* Keyboard (4 players) and gamepads, per-game NVRAM, screenshots (F12)
+* Per-game NVRAM, screenshots (F12), extra ROM folder, `--game <id>` launch option (Steam)
+
+## Static recompilation (from your ROMs)
+
+Besides building three of the games from their source code, the application can run each
+game's TMS34010 program **statically recompiled to C++** from the user's own ROMs:
+
+1. `tools/recomp/nbarecomp` reads the program (from `roms/` or `data/`), finds the code (the 32
+   vectors, branch and call targets, code pointers stored in the ROM and the addresses the
+   program logs in `recomp/<game>.miss`) and writes C++: every instruction is a label;
+   branches (JRcc, JAcc, DSJ, DSJS) are native conditions and `goto`s; register instructions
+   use the interpreter's own macros with the opcode as a constant; the rest call their handler
+   directly, already decoded.
+2. That C++ is compiled into `recomp/<game>.dll` (Windows) or `.so` (Linux / SteamOS). Modules
+   only use a C interface, so any compiler works: the system's, or Zig, downloaded once when
+   there is none.
+3. The application loads the module (after checking it was built from those ROMs) and the
+   launcher shows **REC**. Anything not recompiled runs in the interpreter and is logged in
+   `recomp/<game>.miss` for the next build.
+
+After every instruction the cycle budget and the PC are checked as in the interpreter loop, so
+the result is **identical instruction for instruction**: picture, RAM and PC match the
+interpreter on every frame for all five games (2,400 frames of attract mode and play), and
+after one feedback pass 100% of the executed code runs from the module (~38,700-40,200
+recompiled instructions per T-Unit game).
+
+The release packages include it ready to use: `RECOMPILAR_RECOMPILE.bat` (Windows) or
+`build_recomp.sh` / `Recompilar - Recompile.desktop` (Linux / SteamOS). From the source code:
+`tools/build_recomp.sh <NBAJamRecomp folder> [--windows]`. **The modules come from copyrighted
+ROMs: do not share or upload them.**
 
 ## Repository layout
 
@@ -48,13 +91,16 @@ for the per-game list. Games built from source with `tools/build_roms.sh` (below
 | `src/emu` | minimal MAME-compatible device framework |
 | `src/mame` | unmodified MAME CPU cores (TMS34010, M6809, ADSP-2105), OKI ADPCM, ymfm |
 | `src/board` | Midway T-Unit (DMA blitter, protection, Williams ADPCM sound) and Wolf Unit (security PIC, DCS) |
-| `src/app` | SDL2 application: menu, ROM loading, video, shaders, netplay |
+| `src/app` | SDL2 application: launcher and pause menu (`menu.cpp`, `ui_draw.cpp`), game loop, ROM loading, shaders, netplay, cheats |
+| `src/recomp` | interface between the TMS34010 core and the recompiled modules |
 | `tools/gspasm` | assembler/linker compatible with TI GSPA/GSPLNK, written for this project |
 | `tools/build_roms.sh` | rebuilds the games from the source repositories |
 | `tools/lod_palbpp.py`, `fix_narrow.py`, `fix_pwrd.py` | make the 1995 LOAD2 output match the 1994 tools (see below) |
 | `tools/irw2gfx*.py`, `imgfile.py` | LOAD2 image file helpers |
 | `tools/emu2-ems.patch` | EMS support for [emu2](https://github.com/dmsc/emu2), needed by LOAD2.EXE |
-| `tools/headless` | command-line test programs |
+| `tools/recomp`, `tools/build_recomp.sh` | the static recompiler and the developer build script |
+| `tools/build_data.sh`, `tools/package.sh` | data/ builder for the packages, release packaging (CI) |
+| `tools/headless` | command-line test programs (`cattest`: run a game, compare recompiled vs interpreter, RAM dumps) |
 | `dist/NBAJamRecomp` | release folder (docs; the .exe is built here) |
 
 ## Building the application
@@ -67,7 +113,10 @@ make BUILD=build/win CXX=x86_64-w64-mingw32-g++ build/win/libcore.a
 make win SDL2W=/path/to/SDL2-2.30.x/x86_64-w64-mingw32     # -> dist/NBAJamRecomp/NBAJamRecomp.exe
 ```
 
-Linux build: `make linux-app SDL2L=/path/to/static-sdl2` → `build/linux/NBAJamRecomp` (x86-64, glibc 2.38+; SDL2 and libstdc++ linked statically).
+Linux build: `make linux-app SDL2L=/path/to/static-sdl2` → `build/linux/NBAJamRecomp` (SDL2 and
+libstdc++ linked statically). The release workflow (`.github/workflows/release.yml`) builds SDL2
+with every audio / video back-end on Ubuntu 22.04 (glibc 2.35+), the Windows build with
+MinGW-w64, the recompiler for both, a static emu2, and publishes the packages.
 
 ## Building the games from source
 
@@ -105,7 +154,8 @@ pack the art, compares the results with the original ROMs and writes `data/<game
 
 The code of this project is released under the BSD 3-Clause licence (see `LICENSE`).
 Third-party code: MAME CPU cores and ymfm (BSD 3-Clause), miniz (MIT / Unlicense),
-font8x8 (public domain), SDL2 (zlib). NBA JAM, NBA Hangtime and Midway are trademarks of
+stb_truetype (public domain / MIT), SDL2 (zlib). Fonts: Bowlby One, Russo One and Oswald under
+the SIL Open Font License 1.1 (`src/third_party/fonts`). NBA JAM, NBA Hangtime and Midway are trademarks of
 their owners; this is a non-profit fan project not affiliated with them.
 
 ## Credits

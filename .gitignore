@@ -10,4 +10,15 @@ dist/NBAJamRecomp/screenshots/
 dist/NBAJamRecomp/nbajam_recomp.ini
 *.zip
 *.ppm
-!releases/*.zip
+dist/NBAJamRecomp/*.dll
+dist/NBAJamRecomp/NBAJamRecomp
+# statically recompiled code: generated from the user's ROMs, never committed
+/recomp/
+/gen/
+/dist/NBAJamRecomp/recomp/*
+!/dist/NBAJamRecomp/recomp/LEEME_README.txt
+*.so
+*.dll
+*.miss
+/rc_*
+tools/zig/

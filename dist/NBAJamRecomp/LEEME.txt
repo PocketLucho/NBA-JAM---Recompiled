@@ -6,10 +6,11 @@ Si quieres apoyarme ve a https://buymeacoffee.com/pocket_lucho
 
 Windows: ejecuta NBAJamRecomp.exe (Windows 10/11 de 64 bits, sin instalacion).
 Linux / SteamOS: ejecuta NBAJamRecomp (ver "LINUX Y STEAMOS" mas abajo).
-Al arrancar aparece un menu para elegir el juego (flechas + Enter, o el mando).
-Esc vuelve al menu. El idioma (castellano / English) se cambia en el menu y
-"Salir" cierra el programa (Esc o B en el menu llevan a "Salir"; otra
-pulsacion lo cierra). El menu se adapta a pantallas panoramicas.
+Al arrancar aparece el lanzador: los cinco juegos, juego en red, ajustes,
+acerca de y salir (flechas + Enter, o el mando). En el lanzador, Esc / B lleva
+a "Salir" y una segunda pulsacion cierra el programa. El idioma (castellano /
+English) se cambia en Ajustes > Sistema. Los menus se adaptan a pantallas
+panoramicas (16:9, 16:10, 21:9).
 
 (English: see README.txt)
 
@@ -48,6 +49,21 @@ identico byte a byte a la ROM original, asi que da igual de donde salgan los
 datos. Si quieres compilarlas tu mismo, mira "COMPILAR DESDE LA FUENTE".
 
 
+RECOMPILACION ESTATICA (opcional, recomendada)
+----------------------------------------------
+  Convierte el programa TMS34010 de cada juego en codigo C++ nativo a partir de
+  TUS ROMs. No hay que instalar nada:
+    Windows:          doble clic en RECOMPILAR_RECOMPILE.bat
+    Linux / SteamOS:  doble clic en "Recompilar - Recompile" o ./build_recomp.sh
+  La primera vez, si no hay compilador (Windows, SteamOS), descarga Zig en
+  tools\zig (~45-75 MB). Genera recomp\<juego>.dll / .so; el lanzador marca
+  esos juegos con REC. El resultado es identico al interprete instruccion a
+  instruccion. Juega un rato y vuelve a ejecutarlo: se anade el codigo que
+  falto (recomp\*.miss). No compartas esos ficheros: salen de tus ROMs.
+  Steam: la opcion de lanzamiento  --game nbajamte  (o nbajam, nbajamse,
+  nbahangt, nbamht) abre ese juego directamente.
+
+
 COMPILAR DESDE LA FUENTE (opcional)
 -----------------------------------
   tools/build_data.sh crea la carpeta data/ compilando los juegos desde el
@@ -70,8 +86,8 @@ COMPILAR DESDE LA FUENTE (opcional)
 LINUX Y STEAMOS (Steam Deck, Legion Go S...)
 --------------------------------------------
   No hay que instalar nada: el programa lleva dentro lo que necesita y usa el
-  sonido del sistema (PipeWire/PulseAudio). Requiere Linux x86-64 con glibc
-  2.38 o mas reciente (SteamOS actual, Ubuntu 24.04+, Fedora 39+...).
+  sonido del sistema (PipeWire/PulseAudio/ALSA). Requiere Linux x86-64 con
+  glibc 2.35 o mas reciente (SteamOS, Ubuntu 22.04+, Fedora 36+...).
 
   1. En modo escritorio descomprime el .tar.gz en una carpeta tuya, por
      ejemplo /home/deck/Games/NBAJamRecomp (Dolphin: clic derecho ->
@@ -82,47 +98,55 @@ LINUX Y STEAMOS (Steam Deck, Legion Go S...)
   4. Para jugar en modo juego: en Steam (modo escritorio) "Juegos -> Anadir
      un juego que no es de Steam", pulsa "Examinar", elige NBAJamRecomp y
      acepta. En las propiedades puedes ponerle nombre e imagen.
-     En el mando: Back + Start vuelve al menu de juegos (el boton Steam/Guia
-     lo usa Steam).
+     En el mando: Back + Start abre el menu (el boton Steam/Guia lo usa
+     Steam; el atajo se puede cambiar en Ajustes > Controles).
   Si algo falla, mira el fichero nbajam_recomp.log junto al programa.
 
 
-CONTROLES (teclado)
--------------------
+CONTROLES Y MENU
+----------------
               Arriba Abajo Izq Der   Tiro  Pase  Turbo  Start  Moneda
   Jugador 1   flechas                 Z     X     C      1      5
   Jugador 2   W   S   A   D           F     G     V      2      6
   Jugador 3   teclado numerico 8/2/4/6  0   .   Intro    3      7
   Jugador 4   I   K   J   L           H     ;     U      4      8
+  Mando       cruceta / stick         A     B   X o RT  Start   Back
+  (cada mando conectado es un jugador: el primero J1, el segundo J2...)
 
-  Mandos: cada mando conectado controla un jugador (A tiro, B pase,
-  X/gatillo turbo, Start, Back = moneda, Back + Start = volver al menu).
+  Durante la partida, Esc, F1, P o Back + Start abren el MENU con pestanas:
+    PARTIDA    continuar, reiniciar, interruptor TEST, captura, volver al
+               lanzador, salir
+    TRUCOS     turbo infinito para cada jugador
+    VIDEO      filtro (nitido, suavizado, scanlines, CRT, CRT curvo),
+               intensidad de las scanlines, forma de la imagen (4:3, 16:9,
+               16:10, llenar), escalado entero, pantalla completa, volumen
+    CONTROLES  cambia cada tecla (por jugador) y cada boton del mando (comun a
+               todos los mandos, gatillos incluidos); atajos del mando para el
+               menu (Back+Start, Guia o L3+R3) y para cambiar el filtro
+               jugando (R3, L3, Back+RB o Back+LB). En Steam Deck puedes
+               asignar L4/R4 a L3/R3 en Steam Input.
+    MAQUINA    interruptores DIP: juego libre, mueble de 4 jugadores, videos
+               en la demo, pais
+    SISTEMA    idioma, carpeta de ROMs extra, volver a buscar las ROMs,
+               juegos recompilados, acerca de
 
-  F1   ayuda en pantalla             F2  interruptor TEST (menu de servicio)
-  F3   reset
-  F4   video: Nitido -> Suavizado -> Scanlines -> CRT -> CRT curvo
-  F5   escalado entero (pixel perfect) si/no
-  F6   intensidad de las scanlines
-  F7   aspecto: 4:3 original -> 16:9 panoramico -> 16:10 -> llenar ventana
-  F11  pantalla completa (o Alt+Intro)
-  F12  captura de pantalla (PNG en la carpeta screenshots\; tambien Impr Pant)
-  P    pausa                         - / +  volumen
-  9    boton de servicio (credito)
-  Esc  volver al menu de juegos
+  F2  TEST    F3  reset    F4  filtro    F5  escalado entero    F7  aspecto
+  F11 pantalla completa (o Alt+Intro)    F12 captura (PNG en screenshots\)
+  -/+ volumen    9  credito de servicio
 
-La configuracion (idioma, escala, teclas, volumen, DIPs) se guarda en
-nbajam_recomp.ini junto al .exe. Las puntuaciones y ajustes de cada juego
+Todo se guarda junto al programa (nbajam_recomp.ini, saves\, screenshots\):
+se puede llevar en un USB. Las puntuaciones y ajustes de cada juego
 (NVRAM/CMOS) se guardan en saves\.
 
 
 VIDEO (shaders)
 ---------------
-  La imagen se dibuja con OpenGL y shaders. Con "escalado entero" (F5) cada
+  La imagen se dibuja con OpenGL y shaders (menu > Video). Con "escalado entero" (F5) cada
   linea del juego ocupa exactamente el mismo numero de filas de pantalla, asi
   las scanlines quedan perfectas y sin moire.
     Nitido       pixeles limpios a cualquier tamano
     Suavizado    filtrado bilineal
-    Scanlines    lineas oscuras entre lineas; F6 cambia la intensidad
+    Scanlines    lineas oscuras entre lineas (intensidad en el menu)
     CRT          haz gaussiano por linea, mascara de apertura RGB y gamma
     CRT curvo    lo mismo con curvatura de tubo y vineteado
   F7 estira la imagen a panoramico (algo deformada) o a toda la ventana.
@@ -132,7 +156,8 @@ VIDEO (shaders)
 
 JUEGO EN RED (online)
 ---------------------
-  Selecciona el juego en el menu y pulsa N (o Y en el mando).
+  Marca el juego en el lanzador y elige "Juego en red" (o pulsa N / Y en el
+  mando).
   * El anfitrion elige "Crear partida": es el jugador 1 y espera en la sala.
     Pulsa Enter para empezar.
   * Los demas eligen "Unirse a", escriben la IP del anfitrion (Ctrl+V pega) y
@@ -156,7 +181,9 @@ CARPETAS
   roms\         tus ROMs / ZIPs (ver arriba)
   saves\        NVRAM de cada juego
   screenshots\  capturas (F12)
-  data\         (opcional) juegos compilados por ti con tools/build_roms.sh
+  recomp\       (opcional) juegos recompilados (RECOMPILAR_RECOMPILE.bat /
+                build_recomp.sh) y las direcciones que faltaron (*.miss)
+  data\         (opcional) juegos compilados por ti con tools/build_data.sh
 
 
 COMO SE HA HECHO
@@ -166,6 +193,11 @@ COMO SE HA HECHO
   * Compilacion: ensamblador/enlazador compatible con TI GSPA/GSPLNK escrito
     para el proyecto (tools/gspasm) y el LOAD2.EXE original de Midway
     ejecutado con emu2. Ver README.md del codigo fuente.
+  * Recompilacion estatica: tools/recomp/nbarecomp traduce el programa
+    TMS34010 a C++ (una etiqueta por instruccion, saltos nativos) y la app
+    carga el modulo; lo no cubierto lo ejecuta el interprete.
+  * Menus: tipografias Bowlby One, Russo One y Oswald (SIL Open Font License)
+    dibujadas con stb_truetype.
 
 NBA JAM, NBA Hangtime y Midway son marcas de sus propietarios. Proyecto de
 aficionados sin animo de lucro, sin relacion con ellos.
