@@ -48,6 +48,9 @@ Las versiones marcadas SRC (T.E. 4.0, Special Edition 5.02 y Maximum Hangtime
 identico byte a byte a la ROM original, asi que da igual de donde salgan los
 datos. Si quieres compilarlas tu mismo, mira "COMPILAR DESDE LA FUENTE".
 
+NBA JAM (1993) es el unico juego de la saga cuyo codigo fuente no se ha
+publicado: no se puede crear en data/ y siempre necesita nbajam.zip.
+
 
 RECOMPILACION ESTATICA (opcional, recomendada)
 ----------------------------------------------
@@ -60,6 +63,12 @@ RECOMPILACION ESTATICA (opcional, recomendada)
   esos juegos con REC. El resultado es identico al interprete instruccion a
   instruccion. Juega un rato y vuelve a ejecutarlo: se anade el codigo que
   falto (recomp\*.miss). No compartas esos ficheros: salen de tus ROMs.
+  IMPORTANTE: el modulo recompilado NO sustituye a las ROMs. Solo contiene el
+  codigo del procesador traducido; los graficos, el sonido y los datos del
+  juego (tablas, textos, equipos) se siguen leyendo de las ROMs, y el modulo
+  se comprueba contra ellas al cargarlo. Si quitas las ROMs, el juego sale en
+  gris aunque este recompilado (T.E., SE y Maximum Hangtime 1.3 pueden usar
+  en su lugar la carpeta data/ creada con tools/build_data.sh).
   Steam: la opcion de lanzamiento  --game nbajamte  (o nbajam, nbajamse,
   nbahangt, nbamht) abre ese juego directamente.
 

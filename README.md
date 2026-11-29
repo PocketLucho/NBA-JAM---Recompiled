@@ -80,7 +80,9 @@ after one feedback pass 100% of the executed code runs from the module (~38,700-
 recompiled instructions per T-Unit game).
 
 The release packages include it ready to use: `RECOMPILAR_RECOMPILE.bat` (Windows) or
-`build_recomp.sh` / `Recompilar - Recompile.desktop` (Linux / SteamOS). From the source code:
+`build_recomp.sh` / `Recompilar - Recompile.desktop` (Linux / SteamOS). A module only holds the
+translated code: graphics, sound and the program's data still come from the ROMs (or from the
+`data/` folder built from source), so a recompiled game still needs them. From the source code:
 `tools/build_recomp.sh <NBAJamRecomp folder> [--windows]`. **The modules come from copyrighted
 ROMs: do not share or upload them.**
 

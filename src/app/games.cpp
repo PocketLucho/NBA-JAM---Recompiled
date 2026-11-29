@@ -146,7 +146,10 @@ bool game_catalog::from_roms(const game_info &g, std::string &why)
 	if (id == "nbajam")
 	{
 		if (have_all(p, nbajam_prog, 2) && have_all(p, nbajam_gfx, 16) && have_all(p, nbajam_snd, 3)) return true;
-		why = tr("Copia el romset MAME nbajam.zip en la carpeta roms/", "Copy the MAME romset nbajam.zip to the roms/ folder");
+		why = tr("Copia el romset MAME nbajam.zip en roms/ (o en la carpeta de ROMs extra). Este juego no tiene codigo fuente "
+		         "publicado, asi que no se puede crear en data/: siempre necesita su romset.",
+		         "Copy the MAME romset nbajam.zip to roms/ (or to the extra ROM folder). This game's source code was never "
+		         "published, so it cannot be built into data/: it always needs its romset.");
 		return false;
 	}
 	if (id == "nbajamte")

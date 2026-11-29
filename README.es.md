@@ -81,7 +81,10 @@ coinciden con el interprete en cada fotograma en los cinco juegos (2.400 fotogra
 partida), y tras una pasada de realimentacion el 100 % del codigo ejecutado sale del modulo.
 
 Los paquetes lo incluyen listo para usar: `RECOMPILAR_RECOMPILE.bat` (Windows) o
-`build_recomp.sh` / `Recompilar - Recompile.desktop` (Linux / SteamOS). Desde el codigo
+`build_recomp.sh` / `Recompilar - Recompile.desktop` (Linux / SteamOS). Un modulo solo contiene
+el codigo traducido: los graficos, el sonido y los datos del programa siguen saliendo de las ROMs
+(o de la carpeta `data/` compilada desde la fuente), asi que un juego recompilado las sigue
+necesitando. Desde el codigo
 fuente: `tools/build_recomp.sh <carpeta NBAJamRecomp> [--windows]`. **Los modulos salen de
 ROMs con derechos de autor: no los compartas ni los subas.**
 

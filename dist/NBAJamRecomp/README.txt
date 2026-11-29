@@ -48,6 +48,9 @@ The versions tagged SRC (T.E. 4.0, Special Edition 5.02 and Maximum Hangtime
 byte-identical to the original ROMs, so it does not matter where the data
 comes from. To build them yourself, see "BUILDING FROM SOURCE".
 
+NBA JAM (1993) is the only game of the saga whose source code was never
+published: it cannot be built into data/ and always needs nbajam.zip.
+
 
 STATIC RECOMPILATION (optional, recommended)
 --------------------------------------------
@@ -61,6 +64,12 @@ STATIC RECOMPILATION (optional, recommended)
   instruction for instruction. Play for a while and run it again: the code that
   was missed (recomp\*.miss) is added. Do not share those files: they come
   from your ROMs.
+  IMPORTANT: the recompiled module does NOT replace the ROMs. It only holds
+  the processor's translated code; the game's graphics, sound and data
+  (tables, texts, teams) are still read from the ROMs, and the module is
+  checked against them when it loads. Without the ROMs the game is greyed out
+  even if it is recompiled (T.E., SE and Maximum Hangtime 1.3 can use the
+  data/ folder built with tools/build_data.sh instead).
   Steam: the launch option  --game nbajamte  (or nbajam, nbajamse, nbahangt,
   nbamht) opens that game directly.
 

@@ -279,6 +279,13 @@ void app::refresh_availability()
 		m_avail.push_back(m_cat->available(g, why));
 		m_why.push_back(why);
 		m_has_rc.push_back(file_exists(rc_path(g, RC_EXT)));
+		// a recompiled module only holds the translated code: graphics, sound and the program's
+		// data still come from the ROMs (and the module is checked against them)
+		if (!m_avail.back() && m_has_rc.back())
+			m_why.back() += tr("\nEl modulo REC solo contiene el codigo traducido: los graficos, el sonido y los datos del juego "
+			                   "siguen saliendo de las ROMs, asi que tambien hacen falta.",
+			                   "\nThe REC module only holds the translated code: the game's graphics, sound and data still "
+			                   "come from the ROMs, so they are needed too.");
 	}
 }
 

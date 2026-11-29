@@ -575,12 +575,21 @@ void app::draw_backdrop(ui_canvas &c, bool over_game)
 void app::draw_toast(ui_canvas &c)
 {
 	if (m_message.empty() || SDL_GetTicks() >= m_message_until) return;
-	float S = c.S, size = 24 * S;
-	std::string m = c.fit(F_BODY, size, m_message, c.w - 120 * S);
-	float w = c.text_w(F_BODY, size, m) + 44 * S, h = 46 * S, x = (c.w - w) / 2, y = c.h - 120 * S;
-	c.fill(x, y, w, h, 12 * S, { 26, 4, 6 }, 0.94f);
+	float S = c.S, size = 24 * S, maxw = std::min(c.w - 120 * S, 1000 * S);
+	if (m_message.find('\n') == std::string::npos && c.text_w(F_BODY, size, m_message) <= maxw)
+	{
+		float w = c.text_w(F_BODY, size, m_message) + 44 * S, h = 46 * S, x = (c.w - w) / 2, y = c.h - 120 * S;
+		c.fill(x, y, w, h, 12 * S, kPanelBot, 0.94f);
+		c.outline(x, y, w, h, 12 * S, 1.5f * S, kAccent, 0.8f);
+		c.text(F_BODY, size, c.w / 2.0f, y + 8 * S, m_message, kText, 1, 1);
+		return;
+	}
+	// long messages: word-wrapped in a box above the footer
+	float lines = (c.text_wrap(F_BODY, size, 0, 0, maxw, m_message, kText, 0) ) / (size * 1.25f);
+	float w = maxw + 44 * S, h = lines * size * 1.25f + 20 * S, x = (c.w - w) / 2, y = c.h - 74 * S - h;
+	c.fill(x, y, w, h, 12 * S, kPanelBot, 0.95f);
 	c.outline(x, y, w, h, 12 * S, 1.5f * S, kAccent, 0.8f);
-	c.text(F_BODY, size, c.w / 2.0f, y + 8 * S, m, kText, 1, 1);
+	c.text_wrap(F_BODY, size, x + 22 * S, y + 8 * S, maxw, m_message, kText, 1);
 }
 
 void app::draw_launcher(ui_canvas &c)
