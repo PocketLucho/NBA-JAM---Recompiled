@@ -26,7 +26,8 @@ else
   cp "$APP" "$P/NBAJamRecomp"
   cp "$RC" "$P/tools/recomp/nbarecomp"
   cp "$D/build_recomp.sh" "$D/Recompilar - Recompile.desktop" "$P/"
-  chmod 755 "$P/NBAJamRecomp" "$P/tools/recomp/nbarecomp" "$P/build_recomp.sh"
+  # the .desktop shortcut needs the execute bit too: without it KDE (SteamOS) opens it as text
+  chmod 755 "$P/NBAJamRecomp" "$P/tools/recomp/nbarecomp" "$P/build_recomp.sh" "$P/Recompilar - Recompile.desktop"
 fi
 # building data/ from the source code (Linux / SteamOS / WSL)
 cp "$ROOT"/tools/{build_data.sh,build_roms.sh,lod_palbpp.py,fix_narrow.py,fix_pwrd.py,imgfile.py,irw2gfx.py,irw2gfx_wolf.py,emu2-ems.patch} "$P/tools/"
